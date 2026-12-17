@@ -369,7 +369,7 @@ function fit(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;R.setSi
 new ResizeObserver(fit).observe(cv);
 function bg(){sc.background=new THREE.Color(dark()?0x0a0f17:0xe9edf3)}
 bg();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);new MutationObserver(bg).observe(document.documentElement,{attributes:true});
-$('fDate').value=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}).toUpperCase();
+$('fDate').value=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase();
 (function loop(){requestAnimationFrame(loop);ctl.update();R.render(sc,cam)})();fit();
 
 // ---------- load the 2D plan ----------
@@ -381,7 +381,7 @@ async function loadFile(f){const st=$('st');
   sc2.src=f.name;S=sc2;build();st.textContent='Plan loaded. Check the 3D view, then generate the PDF.'}
  catch(e){st.textContent='Could not read that file: '+(e&&e.message||e)}}
 $('fFile').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0])};
-$('bSample').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));S.src='Sumedha Hyundai Gwalior 2S sample DXF';build();$('st').textContent='Sample plan loaded.'};
+$('bSample').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));S.src='Sumedha Hyundai Gwalior 2S sample DXF';build();sampleFigures();$('st').textContent='Sample plan loaded.'};
 
 // ---------- report: every page is drawn once as an image, shown on the page and packed into the PDF ----------
 const PWI=1560,PHI=1080,TOPI=104;let lastBlob=null,lastName='report.pdf';
@@ -424,6 +424,7 @@ async function makePages(){
   const px=rs.map(r=>r.p[0]),pz=rs.map(r=>-r.p[1]),zx=(Math.min(...px)+Math.max(...px))/2,zz=(Math.min(...pz)+Math.max(...pz))/2;
   const sp=Math.max(Math.max(...px)-Math.min(...px),Math.max(...pz)-Math.min(...pz)),dist=Math.max(20,sp*1.1+16);
   out.push([z.t.split(' –')[0],viewPage(2,z.t,()=>{cam.position.set(zx+dist*.35,dist*.85,zz+dist*.6);ctl.target.set(zx,0,zz)})])}
+ const ag=$('fAg').value.trim().toUpperCase();if(ag)out.push(['Closing',closingPage(ag)]);
  return out}
 let PG=[],cur=0;
 function select(i,focusThumb){if(!PG.length)return;cur=(i+PG.length)%PG.length;const p=PG[cur];
@@ -440,6 +441,10 @@ document.addEventListener('keydown',e=>{if($('gal').hidden||!PG.length||e.altKey
  const k=e.key;if(k==='ArrowRight'||k==='ArrowDown'&&false){select(cur+1);e.preventDefault()}else if(k==='ArrowLeft'){select(cur-1);e.preventDefault()}else if(k==='Home'){select(0);e.preventDefault()}else if(k==='End'){select(PG.length-1);e.preventDefault()}});
 (function(){let x0=null;const m=$('vMain');m.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
  m.addEventListener('touchend',e=>{if(x0===null||m.classList.contains('zoom'))return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)select(cur+(dx<0?1:-1))})})();
+function sampleFigures(){$('fPlot').value='35087';$('fShow').value='7167';$('fSrv').value='17969';$('fHp').value='663'}
+function closingPage(agency){const[k,g]=pg('#292929');g.strokeStyle='#0d0d0d';g.lineWidth=3;
+ for(let r=-1;r<10;r++)for(const ph of[0,Math.PI]){g.beginPath();for(let x=0;x<=PWI;x+=8){const y=r*120+60+Math.sin(x/130+ph)*52;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+ g.fillStyle='#fff';g.font='bold 64px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(agency,PWI/2,PHI/2);return k}
 function packPDF(pages){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'landscape',unit:'pt',format:[780,540]});
  pages.forEach((p,i)=>{if(i)d.addPage();d.addImage(p.url,'JPEG',0,0,780,540)});return d.output('blob')}
 $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gal').hidden=true;lastBlob=null;
@@ -458,7 +463,7 @@ $('dl').onclick=async()=>{if(!lastBlob)return;
  try{await saveBlob(lastBlob,lastName);$('galnote').textContent='Downloaded '+lastName}
  catch(e){$('galnote').textContent=e&&e.code==='declined'?'Save cancelled.':'The PDF could not be saved. Save the page images below instead. ('+(e&&e.message||e)+')'}};
 // start with the sample so the page opens in a working state
-S=JSON.parse(JSON.stringify(SAMPLE));S.src='Sumedha Hyundai Gwalior 2S sample DXF';build();
+S=JSON.parse(JSON.stringify(SAMPLE));S.src='Sumedha Hyundai Gwalior 2S sample DXF';build();sampleFigures();
 </script>
 
 </body>
