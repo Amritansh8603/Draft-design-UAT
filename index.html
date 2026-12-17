@@ -293,9 +293,9 @@ function slab(o,h,m,cast=true){const g=new THREE.ExtrudeGeometry(shapeOf(o),{dep
 function flat(o,m){const g=new THREE.ShapeGeometry(shapeOf(o));g.rotateX(-Math.PI/2);const me=new THREE.Mesh(g,m);me.position.y=.02;me.receiveShadow=true;world.add(me)}
 function strip(pts,h,m,z0){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const me=new THREE.Mesh(new THREE.PlaneGeometry(L,h),m);me.position.set((a[0]+b[0])/2,z0+h/2,-(a[1]+b[1])/2);me.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]);world.add(me)}}
 let KONA=null;
-try{new THREE.GLTFLoader().load('assets/kona.glb',gl=>{const o=gl.scene;const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());
+try{const onK=gl=>{const o=gl.scene;const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());
  if(s.z>s.x)o.rotation.y=Math.PI/2;const b2=new THREE.Box3().setFromObject(o),s2=b2.getSize(new THREE.Vector3()),c=b2.getCenter(new THREE.Vector3());
- o.traverse(n=>{if(n.isMesh){n.castShadow=true}});const w=new THREE.Group();o.position.set(-c.x,-b2.min.y,-c.z);w.add(o);w.scale.setScalar(4.3/s2.x);KONA=w;try{const ids=['fPlot','fShow','fSrv','fHp','fCon','fFac','fLoc'],sv=ids.map(i=>$(i).value);build();ids.forEach((i,k)=>$(i).value=sv[k]);if(window.__konaReady)window.__konaReady()}catch(e){}},undefined,()=>{})}catch(e){}
+ o.traverse(n=>{if(n.isMesh){n.castShadow=true}});const w=new THREE.Group();o.position.set(-c.x,-b2.min.y,-c.z);w.add(o);w.scale.setScalar(4.3/s2.x);KONA=w;try{const ids=['fPlot','fShow','fSrv','fHp','fCon','fFac','fLoc'],sv=ids.map(i=>$(i).value);build();ids.forEach((i,k)=>$(i).value=sv[k]);if(window.__konaReady)window.__konaReady()}catch(e){}};const GL=new THREE.GLTFLoader();if(window.__KONA_B64){const bin=atob(window.__KONA_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);GL.parse(u.buffer,'',onK,()=>{})}else GL.load('assets/kona.glb',onK,undefined,()=>{})}catch(e){}
 function car(cx,cy,ang,spec,m){const[,L,Wd,H]=spec;const g=new THREE.Group();
  if(KONA){const k=KONA.clone(true);g.add(k);g.position.set(cx,0,-cy);g.rotation.y=ang;world.add(g);return}
  const P=[[-.5,.2],[-.5,.42],[-.47,.52],[-.31,.57],[-.2,.93],[.14,.93],[.31,.58],[.47,.5],[.5,.38],[.5,.2]].map(p=>new THREE.Vector2(p[0]*L,p[1]*H));
