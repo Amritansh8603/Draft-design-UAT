@@ -71,7 +71,7 @@ details ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
    <button id="vP" aria-pressed="true">Perspective</button><button id="vT" aria-pressed="false">Plan</button>
    <button id="bL" aria-pressed="false">Room labels</button>
   </div><div class="tip" id="tip">Drag to orbit · scroll to zoom · right-drag to pan</div></div>
-  <section id="gal" class="gal" hidden><div class="galh"><div><div class="lab">Report preview</div><p class="note" id="galnote"></p></div><button class="go dl" id="dl">Download PDF</button></div><div class="viewer" id="viewer" tabindex="0" aria-label="Report pages. Use the arrow keys to move between pages.">
+  <section id="gal" class="gal" hidden><div class="galh"><div><div class="lab">Report preview</div><p class="note" id="galnote"></p></div><button class="go dl" id="dl">Download PDF</button></div><div class="viewer" id="viewer" aria-label="Report pages. Use the left and right arrow keys to move between pages.">
    <div class="vnav"><button id="vPrev" type="button" aria-label="Previous page">&larr; Prev</button><div><span class="ttl" id="vTitle"></span> <span class="cnt" id="vCount"></span></div><button id="vNext" type="button" aria-label="Next page">Next &rarr;</button></div>
    <div class="vmain" id="vMain"><img id="vImg" alt=""></div>
    <div id="pages" class="pages" role="tablist" aria-label="Pages"></div></div></section></div>
@@ -435,7 +435,11 @@ function showPages(pages){PG=pages;const host=$('pages');host.innerHTML='';
  $('vMain').classList.remove('zoom');select(0)}
 $('vPrev').onclick=()=>select(cur-1);$('vNext').onclick=()=>select(cur+1);
 $('vImg').onclick=()=>{$('vMain').classList.toggle('zoom')};
-$('viewer').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){select(cur+1);e.preventDefault()}else if(e.key==='ArrowLeft'){select(cur-1);e.preventDefault()}else if(e.key==='Home'){select(0);e.preventDefault()}else if(e.key==='End'){select(PG.length-1);e.preventDefault()}});
+document.addEventListener('keydown',e=>{if($('gal').hidden||!PG.length||e.altKey||e.ctrlKey||e.metaKey)return;
+ const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
+ const k=e.key;if(k==='ArrowRight'||k==='ArrowDown'&&false){select(cur+1);e.preventDefault()}else if(k==='ArrowLeft'){select(cur-1);e.preventDefault()}else if(k==='Home'){select(0);e.preventDefault()}else if(k==='End'){select(PG.length-1);e.preventDefault()}});
+(function(){let x0=null;const m=$('vMain');m.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+ m.addEventListener('touchend',e=>{if(x0===null||m.classList.contains('zoom'))return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)select(cur+(dx<0?1:-1))})})();
 function packPDF(pages){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'landscape',unit:'pt',format:[780,540]});
  pages.forEach((p,i)=>{if(i)d.addPage();d.addImage(p.url,'JPEG',0,0,780,540)});return d.output('blob')}
 $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gal').hidden=true;lastBlob=null;
@@ -443,7 +447,7 @@ $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gal').hidden=true;l
   const pages=raw.map(([title,k])=>({title,url:k.toDataURL('image/jpeg',.9)}));
   showPages(pages);
   lastBlob=packPDF(pages);lastName=($('fName').value.trim().replace(/[^A-Za-z0-9]+/g,'_')||'dealer')+'_3D_report.pdf';
-  $('galnote').textContent=pages.length+' pages. Click a page below or use Prev/Next or the arrow keys to check each page, then Download PDF.';$('gal').hidden=false;
+  $('galnote').textContent=pages.length+' pages. Go through the pages with Prev/Next, the left and right arrow keys, a swipe, or by clicking a page below. Then Download PDF.';$('gal').hidden=false;
   $('st').textContent='Report ready. See the preview below the 3D view.';$('gal').scrollIntoView({behavior:'smooth',block:'start'})}
  catch(e){console.error(e);$('st').textContent='Could not build the report: '+(e&&e.message||e)}
  finally{b.disabled=!S}};
