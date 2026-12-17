@@ -104,6 +104,7 @@ details ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsts@2.11.0/dist/jsts.min.js"></script>
 <script>
@@ -291,7 +292,12 @@ function shapeOf(o,h){const s=new THREE.Shape(o.o.map(p=>new THREE.Vector2(p[0],
 function slab(o,h,m,cast=true){const g=new THREE.ExtrudeGeometry(shapeOf(o),{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);return add(new THREE.Mesh(g,m),cast)}
 function flat(o,m){const g=new THREE.ShapeGeometry(shapeOf(o));g.rotateX(-Math.PI/2);const me=new THREE.Mesh(g,m);me.position.y=.02;me.receiveShadow=true;world.add(me)}
 function strip(pts,h,m,z0){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const me=new THREE.Mesh(new THREE.PlaneGeometry(L,h),m);me.position.set((a[0]+b[0])/2,z0+h/2,-(a[1]+b[1])/2);me.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]);world.add(me)}}
+let KONA=null;
+try{new THREE.GLTFLoader().load('assets/kona.glb',gl=>{const o=gl.scene;const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());
+ if(s.z>s.x)o.rotation.y=Math.PI/2;const b2=new THREE.Box3().setFromObject(o),s2=b2.getSize(new THREE.Vector3()),c=b2.getCenter(new THREE.Vector3());
+ o.traverse(n=>{if(n.isMesh){n.castShadow=true}});const w=new THREE.Group();o.position.set(-c.x,-b2.min.y,-c.z);w.add(o);w.scale.setScalar(4.3/s2.x);KONA=w;try{const ids=['fPlot','fShow','fSrv','fHp','fCon','fFac','fLoc'],sv=ids.map(i=>$(i).value);build();ids.forEach((i,k)=>$(i).value=sv[k]);if(window.__konaReady)window.__konaReady()}catch(e){}},undefined,()=>{})}catch(e){}
 function car(cx,cy,ang,spec,m){const[,L,Wd,H]=spec;const g=new THREE.Group();
+ if(KONA){const k=KONA.clone(true);g.add(k);g.position.set(cx,0,-cy);g.rotation.y=ang;world.add(g);return}
  const P=[[-.5,.2],[-.5,.42],[-.47,.52],[-.31,.57],[-.2,.93],[.14,.93],[.31,.58],[.47,.5],[.5,.38],[.5,.2]].map(p=>new THREE.Vector2(p[0]*L,p[1]*H));
  const bg=new THREE.ExtrudeGeometry(new THREE.Shape(P),{depth:Wd,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:2});bg.translate(0,.12,-Wd/2);
  const body=new THREE.Mesh(bg,m);body.castShadow=true;g.add(body);
@@ -327,7 +333,7 @@ function build(){
  S.walls.forEach(w=>w.o.forEach(p=>{mx=Math.min(mx,p[0]);Mx=Math.max(Mx,p[0]);my=Math.min(my,p[1]);My=Math.max(My,p[1])}));
  cx0=(mx+Mx)/2;cz0=-(my+My)/2;span=Math.max(Mx-mx,My-my);
  groundTex.repeat.set((Mx-mx+40)/1.2,(My-my+40)/1.2);
- const gm=new THREE.Mesh(new THREE.PlaneGeometry(Mx-mx+40,My-my+40),new THREE.MeshStandardMaterial({map:groundTex,roughness:.9}));gm.rotation.x=-Math.PI/2;gm.position.set(cx0,-.01,cz0);gm.receiveShadow=true;world.add(gm);
+ const gm=new THREE.Mesh(new THREE.PlaneGeometry(Mx-mx+40,My-my+40),new THREE.MeshStandardMaterial({color:0x8b9097,roughness:1}));gm.rotation.x=-Math.PI/2;gm.position.set(cx0,-.01,cz0);gm.receiveShadow=true;world.add(gm);
  // floor: regions enclosed by the building walls
  try{const gf=new jsts.geom.GeometryFactory(),C=a=>a.map(p=>new jsts.geom.Coordinate(p[0],p[1]));
   const ring=a=>{const r=a.slice();if(r[0][0]!==r[r.length-1][0]||r[0][1]!==r[r.length-1][1])r.push(r[0]);return gf.createLinearRing(C(r))};
@@ -415,15 +421,15 @@ async function makePages(){
  out.push(['Cover',await coverPage(name,date,$('fAg').value.trim().toUpperCase())]);
  out.push(['Catalog',catalogPage(name,[['Type Of Construction',$('fCon').value],['Facility',$('fFac').value],['Plot Area',area($('fPlot').value)],['Showroom Area',area($('fShow').value)],['Service Area',area($('fSrv').value)],['H Promise Area',area($('fHp').value)],['Location',$('fLoc').value]])]);
  await tick('Rendering exterior…');
- const ex=viewPage(1,null,()=>{cam.position.set(cx0,span*.2,cz0+span*.66);ctl.target.set(cx0,1,cz0)},{sky:0xcfe0f0});const eg=ex.getContext('2d');eg.fillStyle='#fff';eg.font='14px '+FONT;eg.textAlign='right';eg.fillText('3D model view',PWI-88,PHI-24);out.push(['Exterior',ex]);
+ const ex=viewPage(1,null,()=>{cam.position.set(cx0-span*.3,span*.5,cz0+span*.5);ctl.target.set(cx0,0,cz0-span*.02)},{sky:0xcfe0f0,fov:34});const eg=ex.getContext('2d');eg.fillStyle='#fff';eg.font='14px '+FONT;eg.textAlign='right';eg.fillText('3D model view',PWI-88,PHI-24);out.push(['Exterior',ex]);
  await tick('Rendering full view…');
- out.push(['Full view',viewPage(2,'FULL VIEW – GROUND FLOOR',()=>{cam.position.set(cx0+span*.38,span*.62,cz0+span*.55);ctl.target.set(cx0,0,cz0)})]);
+ out.push(['Full view',viewPage(2,'FULL VIEW – GROUND FLOOR',()=>{cam.position.set(cx0+span*.3,span*.8,cz0+span*.5);ctl.target.set(cx0,0,cz0)},{fov:34})]);
  let n=0;
  for(const z of ZONES){const rs=S.rooms.filter(r=>z.re.test(r.n)&&!/ROAD|PARKING|SCALE/i.test(r.n));if(!rs.length)continue;
   await tick('Rendering '+z.t.split(' –')[0].toLowerCase()+'… ('+(++n)+')');
   const px=rs.map(r=>r.p[0]),pz=rs.map(r=>-r.p[1]),zx=(Math.min(...px)+Math.max(...px))/2,zz=(Math.min(...pz)+Math.max(...pz))/2;
-  const sp=Math.max(Math.max(...px)-Math.min(...px),Math.max(...pz)-Math.min(...pz)),dist=Math.max(20,sp*1.1+16);
-  out.push([z.t.split(' –')[0],viewPage(2,z.t,()=>{cam.position.set(zx+dist*.35,dist*.85,zz+dist*.6);ctl.target.set(zx,0,zz)})])}
+  const sp=Math.max(Math.max(...px)-Math.min(...px),Math.max(...pz)-Math.min(...pz)),dist=Math.max(16,sp*.7+10);
+  out.push([z.t.split(' –')[0],viewPage(2,z.t,()=>{cam.position.set(zx+dist*.3,dist*.62,zz+dist*.75);ctl.target.set(zx,0,zz)},{fov:36})])}
  const ag=$('fAg').value.trim().toUpperCase();if(ag)out.push(['Closing',closingPage(ag)]);
  return out}
 let PG=[],cur=0;
