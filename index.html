@@ -50,7 +50,18 @@ details ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
 .galh{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-end}
 .dl{width:auto;padding:8px 16px}
 .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.pages img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:4px}
+.viewer{display:flex;flex-direction:column;gap:8px}
+.vmain{position:relative;background:var(--scene);border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:78vh}
+.vmain img{width:100%;height:auto;display:block;cursor:zoom-in}
+.vmain.zoom img{cursor:zoom-out;width:220%;max-width:none}
+.vnav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vnav .ttl{font-weight:600;min-width:0;overflow-wrap:anywhere}.vnav .cnt{font:12px var(--mono);color:var(--mute)}
+.vnav button{padding:6px 14px}
+.pages{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.thumb{flex:0 0 132px;padding:0;border:2px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer;display:grid;text-align:left;overflow:hidden}
+.thumb img{width:100%;height:auto;display:block}
+.thumb span{font-size:11px;padding:3px 5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb[aria-current="true"]{border-color:var(--blue)}.thumb[aria-current="true"] span{color:var(--fg);font-weight:600}
 #st{font:12px var(--mono);color:var(--mute);min-height:1.4em;margin:0;overflow-wrap:anywhere}
 </style>
 <div class="top"><h1>Dealership 3D report builder</h1><p>Upload the 2D plan, add the dealer details, download the 3D report PDF.</p></div>
@@ -60,7 +71,10 @@ details ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
    <button id="vP" aria-pressed="true">Perspective</button><button id="vT" aria-pressed="false">Plan</button>
    <button id="bL" aria-pressed="false">Room labels</button>
   </div><div class="tip" id="tip">Drag to orbit · scroll to zoom · right-drag to pan</div></div>
-  <section id="gal" class="gal" hidden><div class="galh"><div><div class="lab">Report preview</div><p class="note" id="galnote"></p></div><button class="go dl" id="dl">Download PDF</button></div><div id="pages" class="pages"></div></section></div>
+  <section id="gal" class="gal" hidden><div class="galh"><div><div class="lab">Report preview</div><p class="note" id="galnote"></p></div><button class="go dl" id="dl">Download PDF</button></div><div class="viewer" id="viewer" tabindex="0" aria-label="Report pages. Use the arrow keys to move between pages.">
+   <div class="vnav"><button id="vPrev" type="button" aria-label="Previous page">&larr; Prev</button><div><span class="ttl" id="vTitle"></span> <span class="cnt" id="vCount"></span></div><button id="vNext" type="button" aria-label="Next page">Next &rarr;</button></div>
+   <div class="vmain" id="vMain"><img id="vImg" alt=""></div>
+   <div id="pages" class="pages" role="tablist" aria-label="Pages"></div></div></section></div>
  <aside class="panel">
   <div class="step"><div class="lab">1 · 2D plan</div>
    <div class="drop"><label for="fFile"><b>Upload the plan (.dxf)</b></label><input id="fFile" type="file" accept=".dxf,.json,application/json">
@@ -411,15 +425,25 @@ async function makePages(){
   const sp=Math.max(Math.max(...px)-Math.min(...px),Math.max(...pz)-Math.min(...pz)),dist=Math.max(20,sp*1.1+16);
   out.push([z.t.split(' –')[0],viewPage(2,z.t,()=>{cam.position.set(zx+dist*.35,dist*.85,zz+dist*.6);ctl.target.set(zx,0,zz)})])}
  return out}
+let PG=[],cur=0;
+function select(i,focusThumb){if(!PG.length)return;cur=(i+PG.length)%PG.length;const p=PG[cur];
+ $('vImg').src=p.url;$('vImg').alt='Page '+(cur+1)+': '+p.title;$('vTitle').textContent=p.title;$('vCount').textContent=(cur+1)+' / '+PG.length;
+ [...$('pages').children].forEach((b,k)=>{const on=k===cur;b.setAttribute('aria-current',on);if(on&&focusThumb!==false)b.scrollIntoView({block:'nearest',inline:'center'})})}
+function showPages(pages){PG=pages;const host=$('pages');host.innerHTML='';
+ pages.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='thumb';b.title=(i+1)+'. '+p.title;
+  const im=new Image();im.src=p.url;im.alt='';const s=document.createElement('span');s.textContent=(i+1)+'. '+p.title;b.append(im,s);b.onclick=()=>select(i);host.append(b)});
+ $('vMain').classList.remove('zoom');select(0)}
+$('vPrev').onclick=()=>select(cur-1);$('vNext').onclick=()=>select(cur+1);
+$('vImg').onclick=()=>{$('vMain').classList.toggle('zoom')};
+$('viewer').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){select(cur+1);e.preventDefault()}else if(e.key==='ArrowLeft'){select(cur-1);e.preventDefault()}else if(e.key==='Home'){select(0);e.preventDefault()}else if(e.key==='End'){select(PG.length-1);e.preventDefault()}});
 function packPDF(pages){const {jsPDF}=window.jspdf;const d=new jsPDF({orientation:'landscape',unit:'pt',format:[780,540]});
  pages.forEach((p,i)=>{if(i)d.addPage();d.addImage(p.url,'JPEG',0,0,780,540)});return d.output('blob')}
 $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('gal').hidden=true;lastBlob=null;
  try{const raw=await makePages();await tick('Building the PDF…');
   const pages=raw.map(([title,k])=>({title,url:k.toDataURL('image/jpeg',.9)}));
-  const host=$('pages');host.innerHTML='';
-  pages.forEach((p,i)=>{const f=document.createElement('figure');f.style.margin=0;const im=new Image();im.src=p.url;im.alt='Page '+(i+1)+': '+p.title;const c=document.createElement('figcaption');c.className='note';c.textContent=(i+1)+'. '+p.title;f.append(im,c);host.append(f)});
+  showPages(pages);
   lastBlob=packPDF(pages);lastName=($('fName').value.trim().replace(/[^A-Za-z0-9]+/g,'_')||'dealer')+'_3D_report.pdf';
-  $('galnote').textContent=pages.length+' pages. Use Download PDF, or save any page image.';$('gal').hidden=false;
+  $('galnote').textContent=pages.length+' pages. Click a page below or use Prev/Next or the arrow keys to check each page, then Download PDF.';$('gal').hidden=false;
   $('st').textContent='Report ready. See the preview below the 3D view.';$('gal').scrollIntoView({behavior:'smooth',block:'start'})}
  catch(e){console.error(e);$('st').textContent='Could not build the report: '+(e&&e.message||e)}
  finally{b.disabled=!S}};
