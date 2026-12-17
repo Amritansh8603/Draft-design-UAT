@@ -65,14 +65,14 @@ details ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:13px}
   <div class="step"><div class="lab">1 · 2D plan</div>
    <div class="drop"><label for="fFile"><b>Upload the plan (.dxf)</b></label><input id="fFile" type="file" accept=".dxf,.json,application/json">
     <small>Save the DWG as DXF first (AutoCAD: Save As, DXF). Layers expected: A - Wall, A - Partition, A - Glazing, I - Furniture, I - Equipment. A scene .json from the converter script also works.</small></div>
-   <button id="bSample">Use the Gwalior 2S sample plan</button><p id="srcline" class="note"></p></div>
+   <button id="bSample">Use the Sumedha Hyundai 2S sample plan</button><p id="srcline" class="note"></p></div>
   <div class="step"><div class="lab">2 · Dealer details</div>
   <div class="form">
-   <label class="full">Dealer name<input id="fName" value="SHREE SALASAR HYUNDAI"></label>
+   <label class="full">Dealer name<input id="fName" value="SUMEDHA HYUNDAI"></label>
    <label>Date<input id="fDate"></label>
    <label>Facility<select id="fFac"><option>1S</option><option selected>2S</option><option>3S</option><option>1S+2S</option></select></label>
    <label>Type of construction<input id="fCon" value="NEW (G.F)"></label>
-   <label>Location<input id="fLoc" value="AURANGABAD, MAHARASHTRA"></label>
+   <label>Location<input id="fLoc" value="GWALIOR, MADHYA PRADESH"></label>
    <label>Plot area (sq ft)<input id="fPlot" inputmode="numeric" placeholder="enter"></label>
    <label>Showroom area (sq ft)<input id="fShow" inputmode="numeric" placeholder="enter"></label>
    <label>Service area (sq ft)<input id="fSrv" inputmode="numeric" placeholder="enter"></label>
@@ -367,7 +367,7 @@ async function loadFile(f){const st=$('st');
   sc2.src=f.name;S=sc2;build();st.textContent='Plan loaded. Check the 3D view, then generate the PDF.'}
  catch(e){st.textContent='Could not read that file: '+(e&&e.message||e)}}
 $('fFile').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0])};
-$('bSample').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));S.src='Gwalior 2S sample DXF';build();$('st').textContent='Sample plan loaded.'};
+$('bSample').onclick=()=>{S=JSON.parse(JSON.stringify(SAMPLE));S.src='Sumedha Hyundai Gwalior 2S sample DXF';build();$('st').textContent='Sample plan loaded.'};
 
 // ---------- report: every page is drawn once as an image, shown on the page and packed into the PDF ----------
 const PWI=1560,PHI=1080,TOPI=104;let lastBlob=null,lastName='report.pdf';
@@ -430,7 +430,7 @@ $('dl').onclick=async()=>{if(!lastBlob)return;
  try{await saveBlob(lastBlob,lastName);$('galnote').textContent='Downloaded '+lastName}
  catch(e){$('galnote').textContent=e&&e.code==='declined'?'Save cancelled.':'The PDF could not be saved. Save the page images below instead. ('+(e&&e.message||e)+')'}};
 // start with the sample so the page opens in a working state
-S=JSON.parse(JSON.stringify(SAMPLE));S.src='Gwalior 2S sample DXF';build();
+S=JSON.parse(JSON.stringify(SAMPLE));S.src='Sumedha Hyundai Gwalior 2S sample DXF';build();
 </script>
 
 </body>
