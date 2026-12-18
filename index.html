@@ -292,6 +292,7 @@ function shapeOf(o,h){const s=new THREE.Shape(o.o.map(p=>new THREE.Vector2(p[0],
 function slab(o,h,m,cast=true){const g=new THREE.ExtrudeGeometry(shapeOf(o),{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);return add(new THREE.Mesh(g,m),cast)}
 function flat(o,m){const g=new THREE.ShapeGeometry(shapeOf(o));g.rotateX(-Math.PI/2);const me=new THREE.Mesh(g,m);me.position.y=.02;me.receiveShadow=true;world.add(me)}
 function strip(pts,h,m,z0){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;const me=new THREE.Mesh(new THREE.PlaneGeometry(L,h),m);me.position.set((a[0]+b[0])/2,z0+h/2,-(a[1]+b[1])/2);me.rotation.y=Math.atan2(b[1]-a[1],b[0]-a[0]);world.add(me)}}
+let EXTIMG=null;{const im=new Image();im.onload=()=>{EXTIMG=im};im.src=window.__EXT_B64?'data:image/jpeg;base64,'+window.__EXT_B64:'assets/sumedha_exterior.jpg'}
 let KONA=null;
 try{const onK=gl=>{const o=gl.scene;const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3());
  if(s.z>s.x)o.rotation.y=Math.PI/2;const b2=new THREE.Box3().setFromObject(o),s2=b2.getSize(new THREE.Vector3()),c=b2.getCenter(new THREE.Vector3());
@@ -421,7 +422,8 @@ async function makePages(){
  out.push(['Cover',await coverPage(name,date,$('fAg').value.trim().toUpperCase())]);
  out.push(['Catalog',catalogPage(name,[['Type Of Construction',$('fCon').value],['Facility',$('fFac').value],['Plot Area',area($('fPlot').value)],['Showroom Area',area($('fShow').value)],['Service Area',area($('fSrv').value)],['H Promise Area',area($('fHp').value)],['Location',$('fLoc').value]])]);
  await tick('Rendering exterior…');
- const ex=viewPage(1,null,()=>{cam.position.set(cx0-span*.3,span*.5,cz0+span*.5);ctl.target.set(cx0,0,cz0-span*.02)},{sky:0xcfe0f0,fov:34});const eg=ex.getContext('2d');eg.fillStyle='#fff';eg.font='14px '+FONT;eg.textAlign='right';eg.fillText('3D model view',PWI-88,PHI-24);out.push(['Exterior',ex]);
+ const useImg=EXTIMG&&/Sumedha/i.test(S.src||'');
+ const ex=useImg?(()=>{const[k,g]=pg();cvNav(g,1,null);const ih=PHI-TOPI,s=Math.max(PWI/EXTIMG.width,ih/EXTIMG.height),w=EXTIMG.width*s,h=EXTIMG.height*s;g.save();g.beginPath();g.rect(0,TOPI,PWI,ih);g.clip();g.drawImage(EXTIMG,(PWI-w)/2,TOPI+(ih-h)/2,w,h);g.restore();return k})():viewPage(1,null,()=>{cam.position.set(cx0-span*.3,span*.5,cz0+span*.5);ctl.target.set(cx0,0,cz0-span*.02)},{sky:0xcfe0f0,fov:34});const eg=ex.getContext('2d');if(!useImg){eg.fillStyle='#fff';eg.font='14px '+FONT;eg.textAlign='right';eg.fillText('3D model view',PWI-88,PHI-24)}out.push(['Exterior',ex]);
  await tick('Rendering full view…');
  out.push(['Full view',viewPage(2,'FULL VIEW – GROUND FLOOR',()=>{cam.position.set(cx0+span*.3,span*.8,cz0+span*.5);ctl.target.set(cx0,0,cz0)},{fov:34})]);
  let n=0;
